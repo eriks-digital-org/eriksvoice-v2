@@ -21,9 +21,6 @@
     <link rel="stylesheet" crossorigin href="/landing-assets/voice-CCM-Eq-U.css">
     <style>
       /* /home only: the few pieces the landing page doesn't have, in its own tokens. */
-      .vchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0;padding:0;list-style:none;animation:rise-in .9s var(--ease-out) .2s both}
-      .vchips li{padding:6px 14px;border-radius:999px;background:#fffc;box-shadow:0 10px 28px -16px #3c288c80;font-size:14px;font-weight:var(--w-strong);color:#2c2477}
-      .vchips li:last-child{background:transparent;box-shadow:inset 0 0 0 1px var(--v-line);font-weight:var(--w-body);color:var(--v-muted)}
       .vvalue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.4vw,18px);margin:clamp(28px,3.4vw,48px) 0 0;padding:0;list-style:none}
       .vvalue li{display:grid;align-content:start;gap:6px;padding:clamp(18px,2vw,26px);border-radius:24px;background:#fffc;text-align:start}
       .vvalue b{font-size:clamp(17px,1.4vw,20px);font-weight:var(--w-strong)}
@@ -56,6 +53,33 @@
       @media(max-width:1000px){.vvalue,.vcases{grid-template-columns:repeat(2,minmax(0,1fr))}.flow--5{grid-template-columns:repeat(3,minmax(0,1fr))}}
       @media(max-width:640px){.vvalue,.vcases{grid-template-columns:minmax(0,1fr)}.flow--5{grid-template-columns:repeat(2,minmax(0,1fr))}.who--6{grid-template-columns:minmax(0,1fr)}}
       @media(max-width:900px) and (min-width:641px){.who--6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      /* Phones: a shorter page. Lists of cards become rows you swipe, with dots;
+         the value cards go two by two; the process tabs scroll in one line. */
+      .vdots{display:none}
+      @media(max-width:640px){
+        .voice-page .vhero__actions{flex-wrap:nowrap;gap:8px}
+        .voice-page .vhero__actions .cta-btn{flex:none}
+        .voice-page .vhero__actions .vlogin{padding:12px 4px;border:0;background:none;font-size:14px}
+        .voice-page .vhero__lede{max-width:22em}
+        .vvalue{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .vvalue li{padding:14px;border-radius:18px;gap:4px}
+        .vvalue b{font-size:15.5px}
+        .vvalue span{font-size:13.5px;line-height:1.4}
+        .vswipe{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;margin-inline:calc(var(--gutter) * -1);padding:4px var(--gutter) 34px;margin-bottom:-26px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
+        .vswipe::-webkit-scrollbar{display:none}
+        .vswipe>li{scroll-snap-align:start}
+        .vteam.vswipe .vmember{grid-template-columns:76px minmax(0,1fr);align-items:start}
+        .who--6 li{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+        .who--6 li>b{margin:0}
+        .who--6 li>p{grid-column:1 / -1}
+        .vdots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+        .vdots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:var(--v-soft);opacity:.45;cursor:pointer;transition:width .25s,opacity .25s}
+        .vdots button[aria-current=true]{width:22px;opacity:1;background:var(--v-ink)}
+        .vtabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin-inline:calc(var(--gutter) * -1);padding:2px var(--gutter);scrollbar-width:none}
+        .vtabs::-webkit-scrollbar{display:none}
+        .vtabs button{flex:none}
+        .vnote{font-size:14px}
+      }
     </style>
   </head>
   <body class="svc-page voice-page">
@@ -163,15 +187,8 @@
         <div class="vhero__bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="vhero__copy">
           <img class="vhero__logo" src="/brand/eriksvoice-logo.webp" alt="EriksVoice" width="1100" height="205" />
-          <h1 class="vhero__title" id="svc-title">סוכן קולי שעושה את העבודה.<span>מותאם לעסק שלכם, 24/7.</span></h1>
-          <p class="vhero__lede">סוכן קולי מבוסס AI שמכיר את העסק שלכם: עונה לשיחות, נותן מידע, מסנן מועמדים, פותח קריאות שירות ומעביר לנציג את מה שצריך שיקול דעת. המשימות החוזרות עוברות אליו, והצוות מתפנה לעבודה האמיתית.</p>
-          <ul class="vchips" aria-label="מה הסוכן עושה">
-            <li>שירות ותמיכה</li>
-            <li>סינון ומיון</li>
-            <li>קריאות שירות</li>
-            <li>הכוונה ומידע</li>
-            <li>וגם חזרה ללידים</li>
-          </ul>
+          <h1 class="vhero__title" id="svc-title">סוכן קולי שעושה את העבודה.<span>מותאם לעסק. זמין תמיד.</span></h1>
+          <p class="vhero__lede">עונה, מסנן, פותח קריאות ונותן מידע לפי הידע של העסק שלכם, ומעביר לצוות רק את מה שצריך אדם.</p>
           <div class="vhero__actions">
             <a class="cta-btn" href="#contact"><span class="cta-btn__dot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M13 8H3M7 4 3 8l4 4" /></svg></span>לשיחת אפיון</a>
             <a class="vlogin" href="/login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.6-3.7 3.4-6 7-6s6.4 2.3 7 6" /></svg>התחברות ללקוחות</a>
@@ -235,7 +252,7 @@
         <section class="svc-block" id="team" aria-labelledby="team-title">
           <h2 class="svc-h" id="team-title">ארבעה עולמות עבודה. <span>סוכן לכל תהליך.</span></h2>
           <p class="svc-lede">כל סוכן מוגדר לתהליך אחד, עם הקול, הפתיח, הידע והשאלות שלו. אפשר להתחיל עם תהליך אחד, ולהוסיף עוד כשצריך.</p>
-          <ul class="vteam">
+          <ul class="vteam vswipe" aria-label="ארבעה עולמות עבודה">
             <li class="vmember vmember--service">
               <div class="vmember__pic" aria-hidden="true"><img src="/agents/service-smile.webp" alt="" width="640" height="640" loading="lazy" /></div>
               <div class="vmember__body">
@@ -526,7 +543,7 @@
         <!-- Where it fits: each line is a problem, what the agent does, and the value. -->
         <section class="svc-block" aria-labelledby="who-title">
           <h2 class="svc-h" id="who-title">איפה זה עובד <span>הכי טוב.</span></h2>
-          <ul class="who who--6">
+          <ul class="who who--6 vswipe" aria-label="תחומים">
             <li><span class="path__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 13v-1a7.5 7.5 0 0 1 15 0v1" /><rect x="3.5" y="13" width="4" height="6" rx="1.5" /><rect x="16.5" y="13" width="4" height="6" rx="1.5" /><path d="M18.5 19c0 1.2-1.6 2-4 2h-1.5" /></svg></span><b>מוקדי שירות ותמיכה</b><p><em>הבעיה:</em> עומס קבוע של פניות שגרתיות וזמני המתנה ארוכים.</p><p><em>הסוכן:</em> עונה, נותן מידע, פותח קריאות ומעביר מקרים מורכבים לנציג.</p></li>
             <li><span class="path__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.5-3.3 2.7-5.3 5.5-5.3s5 2 5.5 5.3M15.5 6.5h5M15.5 10h5M17.5 13.5h3" /></svg></span><b>חברות גיוס וכוח אדם</b><p><em>הבעיה:</em> מאות פניות לכל משרה, ושעות של שיחות סינון.</p><p><em>הסוכן:</em> מתקשר לכל מועמד, בודק התאמה ומעביר רק את המתאימים.</p></li>
             <li><span class="path__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 20.5V10l5 3V10l5 3V6.5h7v14Z" /><path d="M7 17h2M11.5 17h2M16 17h2" /></svg></span><b>תעשייה ומפעלים</b><p><em>הבעיה:</em> דיווחי תקלות, ספקים ופניות שמגיעות בכל משמרת.</p><p><em>הסוכן:</em> מקבל דיווח, מזהה את סוג הפנייה ומנתב לאחראי.</p></li>
@@ -540,7 +557,7 @@
         <section class="svc-block" aria-labelledby="cases-title">
           <h2 class="svc-h" id="cases-title">איך זה נראה <span>בעסק אמיתי.</span></h2>
           <p class="svc-lede">שלוש דוגמאות לתהליכים שהסוכן לוקח על עצמו. אלה תרחישים לדוגמה, לא נתונים של לקוח.</p>
-          <ul class="vcases">
+          <ul class="vcases vswipe" aria-label="דוגמאות">
             <li class="vcase vmember--support">
               <p class="vcase__tag">חברת מעליות · קריאת שירות 24/7</p>
               <p>לקוח מתקשר בעקבות תקלה. הסוכן מקבל את פרטי הפנייה, מזהה את סוג התקלה לפי התהליך שהוגדר, אוסף את המידע הדרוש ומעביר את הקריאה לגורם המתאים.</p>
@@ -743,6 +760,36 @@
             var d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
             if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); }
           });
+        });
+      })();
+    </script>
+    <script>
+      // Phones: dots under each swipe row, showing which card is in view; a dot scrolls to its card.
+      (function () {
+        [].forEach.call(document.querySelectorAll('.vswipe'), function (row) {
+          var cards = [].slice.call(row.children);
+          var dots = document.createElement('div');
+          dots.className = 'vdots';
+          dots.setAttribute('aria-hidden', 'true');
+          cards.forEach(function (c, i) {
+            var d = document.createElement('button');
+            d.type = 'button';
+            d.tabIndex = -1;
+            d.addEventListener('click', function () { row.scrollTo({ left: c.offsetLeft - cards[0].offsetLeft, behavior: 'smooth' }); });
+            dots.append(d);
+          });
+          row.after(dots);
+          var mark = function () {
+            var at = 0, best = Infinity, mid = row.getBoundingClientRect().left + row.clientWidth / 2;
+            cards.forEach(function (c, i) {
+              var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid);
+              if (d < best) { best = d; at = i; }
+            });
+            [].forEach.call(dots.children, function (d, i) { d.setAttribute('aria-current', i === at); });
+          };
+          var raf = 0;
+          row.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+          mark();
         });
       })();
     </script>
