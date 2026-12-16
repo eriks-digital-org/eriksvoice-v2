@@ -14,7 +14,7 @@ export type WizardState = { error?: string; field?: string };
 const RESERVED = new Set([
   "admin", "login", "logout", "register", "signup", "api", "auth", "portal", "app", "www", "landing",
   "landing-assets", "agents", "bg", "brand", "work", "set-password", "forgot-password", "reset-password",
-  "settings", "help", "support", "status",
+  "settings", "help", "support", "status", "home",
 ]);
 
 const schema = z.object({
