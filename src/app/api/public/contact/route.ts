@@ -9,6 +9,14 @@ const TOPICS: Record<string, string> = {
   ai: "הטמעות AI",
   agents: "סוכני AI",
   unsure: "עוד לא בטוחים",
+  // The /home page asks what the business wants to hand to a voice agent.
+  voice_service: "שירות לקוחות",
+  voice_support: "מוקד תמיכה",
+  voice_tickets: "קריאות שירות",
+  voice_hiring: "גיוס וסינון מועמדים",
+  voice_info: "שאלות על מוצרים או אתר",
+  voice_ops: "תפעול ופניות כלליות",
+  voice_leads: "לידים ופגישות",
 };
 
 /** The landing page's "contact us" form: a notification (and email) to the admin. */

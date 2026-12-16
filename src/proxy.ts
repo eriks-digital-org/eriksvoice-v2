@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/env";
 
 /** Paths anyone may open without signing in. */
-const PUBLIC = [/^\/$/, /^\/login$/, /^\/forgot-password$/, /^\/set-password$/, /^\/auth\//, /^\/api\/public\//];
+const PUBLIC = [/^\/$/, /^\/home$/, /^\/login$/, /^\/forgot-password$/, /^\/set-password$/, /^\/auth\//, /^\/api\/public\//];
 
 /**
  * Keeps the Supabase session fresh on every request and sends signed-out visitors
