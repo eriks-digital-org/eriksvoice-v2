@@ -41,8 +41,29 @@ export interface CallWindow {
   end_minute: number;
 }
 
-/** Calling hours when the client has no dialer settings: Sunday–Thursday 09:00–19:00. */
-export const DEFAULT_WINDOW: CallWindow = { days: [0, 1, 2, 3, 4], start_minute: 540, end_minute: 1140 };
+/** Business hours when the client set none: Sunday–Thursday 09:00–18:00. */
+export const DEFAULT_WINDOW: CallWindow = { days: [0, 1, 2, 3, 4], start_minute: 540, end_minute: 1080 };
+
+/** Meeting hours: the business's own when all three are set, otherwise its business hours. */
+export function meetingWindow(
+  m: { meeting_days?: number[] | null; meeting_start_minute?: number | null; meeting_end_minute?: number | null } | null | undefined,
+  business: CallWindow,
+): CallWindow {
+  if (m?.meeting_days?.length && m.meeting_start_minute != null && m.meeting_end_minute != null && m.meeting_end_minute > m.meeting_start_minute) {
+    return { days: m.meeting_days, start_minute: m.meeting_start_minute, end_minute: m.meeting_end_minute };
+  }
+  return business;
+}
+
+/** "א׳–ה׳ 09:00–18:00" style text for a window. */
+export function windowText(w: CallWindow): string {
+  const names = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+  const days = [...w.days].sort((a, b) => a - b);
+  const run = days.length > 2 && days.every((d, i) => i === 0 || d === days[i - 1] + 1);
+  const dayText = run ? `${names.at(days[0])}–${names.at(days.at(-1)!)}` : days.map((d) => names.at(d)).join(", ");
+  const t = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${dayText} ${t(w.start_minute)}–${t(w.end_minute)}`;
+}
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MAX_DAYS = 60;

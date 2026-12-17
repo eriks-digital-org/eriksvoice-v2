@@ -11,10 +11,11 @@ import { getSecret } from "@/lib/providers/secrets";
 import { rateOk } from "@/lib/security/rate";
 import { toE164 } from "@/lib/phone";
 import { inWindow } from "@/lib/time";
-import { windowOf } from "@/lib/calls/callback";
+import { meetingWindowOf, windowOf } from "@/lib/calls/callback";
 import { israelTime, nextInWindow, type CallWindow } from "@/lib/calls/callback-time";
 import * as crm from "@/lib/crm/erikscrm";
 import { NoCalendar, callFlow, parseEvents, requireFlow } from "./calendar";
+import { isDisconnected } from "@/lib/connection-state";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -110,7 +111,7 @@ async function leadOf(ctx: ToolCtx) {
 const once = (ctx: ToolCtx, what: string, max: number) => rateOk(`tool:${what}:${ctx.conversationId || ctx.phone || ctx.agentId}`, max, 3 * 3600);
 
 async function checkAvailability(ctx: ToolCtx): Promise<ToolAnswer> {
-  const w = await windowOf(ctx.db, ctx.clientId);
+  const w = await meetingWindowOf(ctx.db, ctx.clientId);
   const date = str(ctx.body.date, 10);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseIsraelTime(`${date} 00:00`) : null;
   const now = new Date();
@@ -146,8 +147,8 @@ async function bookMeeting(ctx: ToolCtx): Promise<ToolAnswer> {
   const start = parseIsraelTime(str(ctx.body.start, 20));
   if (!start) return say("המועד לא הובן. שולחים start בפורמט YYYY-MM-DD HH:MM.");
   if (start.getTime() < Date.now() + 30 * 60_000) return say("המועד כבר עבר או קרוב מדי. בודקים מועדים פנויים עם check_availability.");
-  const w = await windowOf(ctx.db, ctx.clientId);
-  if (!fitsWindow(start, ctx.client.meeting_minutes, w)) return say("המועד מחוץ לשעות הפעילות של העסק. בודקים מועדים פנויים עם check_availability.");
+  const w = await meetingWindowOf(ctx.db, ctx.clientId);
+  if (!fitsWindow(start, ctx.client.meeting_minutes, w)) return say("המועד מחוץ לשעות שבהן העסק קובע פגישות. בודקים מועדים פנויים עם check_availability.");
   const end = new Date(start.getTime() + ctx.client.meeting_minutes * 60_000);
   const lead = await leadOf(ctx);
   const name = str(ctx.body.name, 120) || lead?.name || "";
@@ -256,6 +257,7 @@ async function sendSmsTool(ctx: ToolCtx): Promise<ToolAnswer> {
   const text = str(ctx.body.text, 300);
   if (!text) return say("ההודעה ריקה.");
   if (!ctx.phone) return say("המספר של המתקשר לא ידוע, אי אפשר לשלוח SMS.");
+  if (await isDisconnected(ctx.db, ctx.clientId, "sms")) return say("שליחת SMS לא מחוברת לעסק כרגע. לא נשלח.");
   const lead = await leadOf(ctx);
   if (lead?.status === "dnc") return say("המספר ברשימת לא להתקשר. לא נשלח.");
   if (!(await once(ctx, "sms", 2))) return say("כבר נשלחו שתי הודעות בשיחה הזו. לא נשלח.");

@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSecret } from "@/lib/providers/secrets";
+import { isDisconnected } from "@/lib/connection-state";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -100,7 +101,7 @@ export function parseEvents(raw: unknown): CalEvent[] {
 
 /** The flow of a business, or NoCalendar. */
 export async function requireFlow(db: Db, clientId: string): Promise<string> {
-  const url = await flowUrl(db, clientId);
-  if (!url) throw new NoCalendar();
+  const [url, off] = await Promise.all([flowUrl(db, clientId), isDisconnected(db, clientId, "google_calendar")]);
+  if (!url || off) throw new NoCalendar();
   return url;
 }

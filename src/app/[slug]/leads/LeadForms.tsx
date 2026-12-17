@@ -119,14 +119,17 @@ export function DialerForm({ slug, settings, agents, tags }: { slug: string; set
           ))}
         </select>
       </Field>
-      <Field label="משעה">
+      <p className="text-[14px] text-ink-muted sm:col-span-2">
+        שעות הפעילות של העסק: רק בהן יוצאים פולואפים (ניסיונות חוזרים, חזרות שהלקוח ביקש ושיחות מרשימות). ליד חדש מטופס או מקמפיין מקבל שיחה מיד, גם בלילה ובסופ״ש.
+      </p>
+      <Field label="שעות פעילות: משעה">
         <Input name="start" type="time" defaultValue={time(settings.start_minute)} dir="ltr" className={inputCls} />
       </Field>
       <Field label="עד שעה">
         <Input name="end" type="time" defaultValue={time(settings.end_minute)} dir="ltr" className={inputCls} />
       </Field>
       <fieldset className="flex flex-wrap gap-2 sm:col-span-2">
-        <legend className="mb-2 text-[15px] font-medium text-ink">ימים</legend>
+        <legend className="mb-2 text-[15px] font-medium text-ink">ימי פעילות</legend>
         {DAYS.map((d, i) => (
           <label key={d} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-full bg-muted/60 px-3 text-[15px] has-[:checked]:bg-ink has-[:checked]:text-white">
             <input type="checkbox" name="days" value={i} defaultChecked={settings.days.includes(i)} className="sr-only" />

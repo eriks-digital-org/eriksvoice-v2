@@ -219,7 +219,10 @@ export async function flowUrlAction(form: FormData) {
   const db = createAdminClient();
   await db
     .from("connections")
-    .upsert({ client_id: clientId, kind: "activepieces", flow_url: url || null, status: url ? "configured" : "off" }, { onConflict: "client_id,kind" });
+    .upsert(
+      { client_id: clientId, kind: "activepieces", flow_url: url || null, status: url ? "configured" : "off", ...(url ? { disconnected_at: null } : {}) },
+      { onConflict: "client_id,kind" },
+    );
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
@@ -239,6 +242,36 @@ export async function connectionStatusAction(form: FormData) {
       status,
       last_error: status === "error" ? note || null : null,
       ...(status === "connected" ? { tested_at: new Date().toISOString() } : {}),
+      // Connecting again lifts a disconnection.
+      ...(status !== "off" ? { disconnected_at: null } : {}),
+    },
+    { onConflict: "client_id,kind" },
+  );
+  revalidatePath(`/admin/clients/${clientId}`);
+}
+
+/**
+ * The admin disconnects a connection that was made for a client. What we keep for it is
+ * removed (the Activepieces flow address, the CRM key), its status goes back to "not connected",
+ * and while it is disconnected the tools and automations that use it stop. The account itself
+ * (e.g. Google in Activepieces) is disconnected there.
+ */
+export async function disconnectConnectionAction(form: FormData) {
+  await requireAdmin();
+  const clientId = String(form.get("client_id"));
+  const kind = String(form.get("kind"));
+  if (!/^[0-9a-f-]{36}$/i.test(clientId) || !/^[a-z_]{2,40}$/.test(kind)) return;
+  const db = createAdminClient();
+  if (kind === "erikscrm") await saveCrmKey(clientId, "");
+  await db.from("connections").upsert(
+    {
+      client_id: clientId,
+      kind,
+      status: "off",
+      last_error: null,
+      tested_at: null,
+      disconnected_at: new Date().toISOString(),
+      ...(kind === "activepieces" ? { flow_url: null } : {}),
     },
     { onConflict: "client_id,kind" },
   );

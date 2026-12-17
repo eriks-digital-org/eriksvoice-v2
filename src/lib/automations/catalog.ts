@@ -191,8 +191,8 @@ export const CATEGORIES = [
 
 export const HOURS: { mode: HoursMode; label: string }[] = [
   { mode: "always", label: "כל הזמן" },
-  { mode: "business", label: "רק בשעות העבודה (א׳–ה׳ 08:00–19:00)" },
-  { mode: "after", label: "רק מחוץ לשעות העבודה" },
+  { mode: "business", label: "רק בשעות הפעילות של העסק" },
+  { mode: "after", label: "רק מחוץ לשעות הפעילות של העסק" },
   { mode: "custom", label: "שעות שאבחר" },
 ];
 
@@ -217,8 +217,8 @@ export function describe(spec: AutomationSpec): string {
   if (spec.trigger.type === "daily" && spec.trigger.config.time) parts[0] += ` ב־${spec.trigger.config.time}`;
   if (spec.trigger.type === "weekly")
     parts[0] += ` ביום ${"אבגדהוש"[spec.trigger.config.day ?? 0]}׳${spec.trigger.config.time ? ` ב־${spec.trigger.config.time}` : ""}`;
-  if (spec.hours.mode === "business") parts.push("בשעות העבודה");
-  if (spec.hours.mode === "after") parts.push("מחוץ לשעות העבודה");
+  if (spec.hours.mode === "business") parts.push("בשעות הפעילות");
+  if (spec.hours.mode === "after") parts.push("מחוץ לשעות הפעילות");
   if (spec.hours.mode === "custom") parts.push(`בין ${spec.hours.start ?? "?"} ל־${spec.hours.end ?? "?"}`);
   const delay = spec.delay_minutes > 0 ? `אחרי ${spec.delay_minutes >= 60 && spec.delay_minutes % 60 === 0 ? `${spec.delay_minutes / 60} שעות` : `${spec.delay_minutes} דקות`}` : "מיד";
   const acts = spec.actions.map((a) => actionOf(a.type)?.phrase ?? a.type).join(", ");

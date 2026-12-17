@@ -8,7 +8,10 @@ import { notify } from "@/lib/notify";
 import { getSecret } from "@/lib/providers/secrets";
 import { minutesThisMonth } from "@/lib/calls/ingest";
 import { inWindow, israelNow } from "@/lib/time";
+import { windowOf } from "@/lib/calls/hours";
+import { DEFAULT_WINDOW, type CallWindow } from "@/lib/calls/callback-time";
 import * as crm from "@/lib/crm/erikscrm";
+import { isDisconnected, kindOfAction } from "@/lib/connection-state";
 import { render, type AutomationSpec, type TriggerType } from "./catalog";
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -30,17 +33,17 @@ export interface AutomationEvent {
 }
 
 const MAX_ATTEMPTS = 3;
-const BUSINESS = { days: [0, 1, 2, 3, 4], start_minute: 8 * 60, end_minute: 19 * 60 };
 
 const toMinute = (hhmm?: string) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm ?? "");
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
 
-function hoursOk(spec: AutomationSpec, at = new Date()): boolean {
+/** "business" / "after" follow the business's own hours (default Sunday–Thursday 09:00–18:00). */
+export function hoursOk(spec: AutomationSpec, business: CallWindow, at = new Date()): boolean {
   const h = spec.hours ?? { mode: "always" };
-  if (h.mode === "business") return inWindow(BUSINESS, at);
-  if (h.mode === "after") return !inWindow(BUSINESS, at);
+  if (h.mode === "business") return inWindow(business, at);
+  if (h.mode === "after") return !inWindow(business, at);
   if (h.mode === "custom") {
     const start = toMinute(h.start) ?? 0;
     const end = toMinute(h.end) ?? 1440;
@@ -70,10 +73,13 @@ export async function emit(e: AutomationEvent): Promise<void> {
     const { data: client } = await db.from("clients").select("status").eq("id", e.clientId).maybeSingle();
     if (!client || client.status === "paused") return;
     const { data } = await db.from("automations").select("id, spec").eq("client_id", e.clientId).eq("enabled", true).neq("build_status", "pending");
+    let business: CallWindow | null = null;
     for (const a of data ?? []) {
       const spec = a.spec as AutomationSpec;
       if (!matches(spec, e)) continue;
-      if (!hoursOk(spec)) continue;
+      const mode = spec.hours?.mode ?? "always";
+      if (mode === "business" || mode === "after") business ??= await windowOf(db, e.clientId);
+      if (!hoursOk(spec, business ?? DEFAULT_WINDOW)) continue;
       await enqueue(db, a.id, e, spec.delay_minutes ?? 0).catch((err) => console.error("automations enqueue", a.id, err));
     }
   } catch (err) {
@@ -138,6 +144,8 @@ async function report(ctx: Ctx): Promise<string> {
 }
 
 async function activepieces(ctx: Ctx, config: Record<string, string>): Promise<string> {
+  const kind = kindOfAction(config.action ?? "");
+  if (kind && (await isDisconnected(ctx.db, ctx.clientId, kind))) throw new SkipError("החיבור שהפעולה צריכה נותק");
   const { data: conn } = await ctx.db.from("connections").select("flow_url").eq("client_id", ctx.clientId).eq("kind", "activepieces").maybeSingle();
   const url = (conn as { flow_url?: string } | null)?.flow_url;
   if (!url) throw new Error("ללקוח עוד אין תהליך ב־Activepieces");
@@ -235,6 +243,7 @@ async function runAction(ctx: Ctx, a: AutomationSpec["actions"][number], i: numb
       return `השיחה יצאה מ־${r.from}`;
     }
     case "sms": {
+      if (await isDisconnected(ctx.db, ctx.clientId, "sms")) throw new SkipError("חיבור ה־SMS נותק");
       if (!ctx.spec.agent_id) throw new Error("לא נבחר סוכן");
       if (!phone) throw new Error("אין מספר טלפון");
       await assertNotDnc(ctx, phone);
@@ -266,6 +275,7 @@ async function runAction(ctx: Ctx, a: AutomationSpec["actions"][number], i: numb
       return `הליד עבר לתיקייה ${c.tag}${queue ? " ונכנס לתור" : ""}`;
     }
     case "webhook": {
+      if (await isDisconnected(ctx.db, ctx.clientId, "webhook")) throw new SkipError("חיבור ה־Webhook נותק");
       if (!/^https:\/\//.test(c.url ?? "")) throw new Error("כתובת לא תקינה");
       const res = await fetch(c.url, {
         method: "POST",

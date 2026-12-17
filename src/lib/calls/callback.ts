@@ -4,7 +4,8 @@ import { callOut } from "@/lib/agents/phones";
 import { minutesThisMonth } from "@/lib/calls/ingest";
 import { emit } from "@/lib/automations/engine";
 import { inWindow } from "@/lib/time";
-import { DEFAULT_WINDOW, callbackTime, nextInWindow, type CallWindow } from "./callback-time";
+import { callbackTime, nextInWindow } from "./callback-time";
+import { windowOf } from "./hours";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -13,11 +14,7 @@ const RETRY_MINUTES = 30;
 /** A call-back still "out" after this long without a webhook counts as unanswered. */
 const STALE_MINUTES = 20;
 
-/** The client's calling hours: the dialer's when set, otherwise Sunday–Thursday 09:00–19:00. */
-export async function windowOf(db: Db, clientId: string): Promise<CallWindow> {
-  const { data } = await db.from("dialer_settings").select("days, start_minute, end_minute").eq("client_id", clientId).maybeSingle();
-  return data ? { days: data.days as number[], start_minute: data.start_minute as number, end_minute: data.end_minute as number } : DEFAULT_WINDOW;
-}
+export { windowOf, meetingWindowOf } from "./hours";
 
 const when = (d: Date) =>
   d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });

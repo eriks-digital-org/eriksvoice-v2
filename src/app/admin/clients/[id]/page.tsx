@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AgentRow, ClientRow, PhoneRow } from "@/lib/data/types";
 import { DeleteClientForm, InviteForm, MemberRow } from "./ClientForms";
-import { connectionStatusAction, flowUrlAction, resyncAction, setStatusAction } from "./actions";
+import { connectionStatusAction, disconnectConnectionAction, flowUrlAction, resyncAction, setStatusAction } from "./actions";
 import { CONNECTIONS } from "@/lib/connections";
 import { ConnBadge, type ConnStatus } from "@/components/ds/StatusBadge";
 import { AgentAdminCard } from "./AgentAdminCard";
@@ -19,6 +19,9 @@ import { isTwilioConfigured, listOwnedNumbers, type OwnedNumber } from "@/lib/te
 import { NumbersPanel } from "./NumbersPanel";
 import { CrmPanel } from "./CrmPanel";
 import { CallToolsPanel } from "./CallToolsPanel";
+import { HoursPanel } from "./HoursPanel";
+import { DisconnectButton } from "./DisconnectButton";
+import { DEFAULT_WINDOW } from "@/lib/calls/callback-time";
 import { crmBaseUrl, crmHookSecret, crmKey, type CrmConfig } from "@/lib/crm/erikscrm";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
@@ -44,8 +47,15 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     crmHookSecret(id),
     agentTypeNames(),
     db.from("pronunciation_rules").select("id", { count: "exact", head: true }).eq("client_id", id),
-    db.from("clients").select("call_tools, meeting_minutes, transfer_phone, meeting_invite").eq("id", id).single(),
+    db.from("clients").select("call_tools, meeting_minutes, transfer_phone, meeting_invite, meeting_days, meeting_start_minute, meeting_end_minute").eq("id", id).single(),
   ]);
+  const { data: dialerHours } = await db.from("dialer_settings").select("days, start_minute, end_minute").eq("client_id", id).maybeSingle();
+  const workHours = (dialerHours as { days: number[]; start_minute: number; end_minute: number } | null) ?? DEFAULT_WINDOW;
+  const m = toolsRow as { meeting_days?: number[] | null; meeting_start_minute?: number | null; meeting_end_minute?: number | null } | null;
+  const meetingHours =
+    m?.meeting_days?.length && m.meeting_start_minute != null && m.meeting_end_minute != null
+      ? { days: m.meeting_days, start_minute: m.meeting_start_minute, end_minute: m.meeting_end_minute }
+      : null;
   const connOf = (kind: string) => (conns ?? []).find((c) => c.kind === kind) as { status: ConnStatus; last_error: string | null; requested_at: string | null } | undefined;
   const site = publicOrigin();
   const agentList = (agents ?? []) as AgentRow[];
@@ -169,6 +179,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </label>
           <button className="min-h-12 rounded-full bg-ink px-5 text-[15px] font-medium text-white">שמירה</button>
         </form>
+        {(flow as { flow_url?: string | null } | null)?.flow_url && (
+          <div className="mt-3">
+            <DisconnectButton action={disconnectConnectionAction} clientId={client.id} kind="activepieces" label="ה־Flow ב־Activepieces" />
+          </div>
+        )}
         <p className="mt-5 text-[15px] font-medium text-ink">כתובת לקבלת נתונים אצל הלקוח (טפסים, Activepieces, CRM)</p>
         <code dir="ltr" className="mt-1.5 block break-all rounded-2xl bg-muted/60 p-3 text-[14px] text-ink">
           {site}/api/public/hooks/{(client as ClientRow & { inbound_token?: string }).inbound_token}
@@ -200,10 +215,15 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                   <input name="note" placeholder="הערה לתקלה" defaultValue={cur?.last_error ?? ""} className="h-10 w-36 rounded-xl border border-input bg-card px-2 text-[14px]" />
                   <button className="min-h-10 rounded-full bg-ink px-4 text-[14px] font-medium text-white">עדכון</button>
                 </form>
+                {st !== "off" && <DisconnectButton action={disconnectConnectionAction} clientId={client.id} kind={c.kind} label={c.label} />}
               </li>
             );
           })}
         </ul>
+      </Panel>
+
+      <Panel title="שעות" subtitle="מתי הסוכן עושה פולואפים, ומתי הוא קובע פגישות.">
+        <HoursPanel clientId={client.id} work={workHours} meeting={meetingHours} />
       </Panel>
 
       <Panel title="כלים בזמן שיחה" subtitle="פעולות שהסוכנים של העסק יכולים לבצע תוך כדי שיחה. נשלחים לסוכנים הפעילים בשמירה.">
