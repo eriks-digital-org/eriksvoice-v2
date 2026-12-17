@@ -26,7 +26,7 @@ export async function crmKeyAction(_: CrmState, form: FormData): Promise<CrmStat
   const key = String(form.get("key") ?? "").trim();
   if (form.get("disconnect")) {
     await crm.saveCrmKey(clientId, "");
-    await setConnection(clientId, { status: "off", last_error: null });
+    await setConnection(clientId, { status: "off", last_error: null, disconnected_at: new Date().toISOString() });
     revalidatePath(`/admin/clients/${clientId}`);
     return { ok: "ה־CRM נותק ללקוח הזה" };
   }
@@ -34,7 +34,7 @@ export async function crmKeyAction(_: CrmState, form: FormData): Promise<CrmStat
   try {
     const s = await crm.statuses(clientId, key);
     await crm.saveCrmKey(clientId, key);
-    await setConnection(clientId, { status: "connected", last_error: null, tested_at: new Date().toISOString() });
+    await setConnection(clientId, { status: "connected", last_error: null, tested_at: new Date().toISOString(), disconnected_at: null });
     revalidatePath(`/admin/clients/${clientId}`);
     return { ok: `מחובר. הסטטוסים ב־CRM של העסק: ${s.statuses.join(", ") || "אין"}` };
   } catch (e) {

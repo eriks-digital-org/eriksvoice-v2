@@ -143,5 +143,5 @@ export async function saveDialerAction(_: LeadState, form: FormData): Promise<Le
     : await db.from("dialer_settings").insert(row);
   if (error) return { error: "השמירה נכשלה" };
   revalidatePath(`/${slug}/leads`);
-  return { ok: enabled ? "התותח פועל. שיחות יוצאות רק בשעות שנבחרו." : "נשמר. התותח כבוי." };
+  return { ok: enabled ? "התותח פועל. לידים חדשים מקבלים שיחה מיד, ופולואפים רק בשעות הפעילות." : "נשמר. התותח כבוי." };
 }

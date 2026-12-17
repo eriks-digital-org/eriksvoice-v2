@@ -24,6 +24,14 @@ export interface DialerSettings {
 /** A call still "out" after this long without a webhook counts as unanswered. */
 const STALE_MINUTES = 20;
 
+/**
+ * A new lead from a live source (a form, a campaign, the API, the CRM) gets its first call at
+ * once, at any hour. Everything else is a follow-up (retries, uploaded or manual lists) and goes
+ * out only in the business's hours.
+ */
+export const LIVE_SOURCES = ["api", "webform", "crm"];
+export const FRESH_MINUTES = 60;
+
 /** After a call attempt: done when they talked, else retry later or give up. */
 export async function settleLead(
   db: Db,
@@ -61,7 +69,8 @@ async function runClient(db: Db, s: DialerSettings): Promise<number> {
   const { data: lost } = await db.from("leads").select("id, attempts").eq("client_id", s.client_id).eq("status", "calling").lt("last_called_at", stale);
   for (const l of lost ?? []) await settleLead(db, l, false, "לא התקבלה תוצאה מהשיחה", s);
 
-  if (!s.agent_id || !inWindow(s)) return 0;
+  if (!s.agent_id) return 0;
+  const followUps = inWindow(s);
 
   const { data: client } = await db.from("clients").select("status, monthly_minutes").eq("id", s.client_id).single();
   if (!client || client.status === "paused") return 0;
@@ -84,6 +93,8 @@ async function runClient(db: Db, s: DialerSettings): Promise<number> {
     .order("created_at", { ascending: true })
     .limit(slots);
   if (s.tag) q = q.contains("tags", [s.tag]);
+  // Outside business hours only new leads that just came in from a live source are called.
+  if (!followUps) q = q.eq("attempts", 0).in("source", LIVE_SOURCES).gte("created_at", new Date(Date.now() - FRESH_MINUTES * 60_000).toISOString());
   const { data: next } = await q;
 
   let placed = 0;

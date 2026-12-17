@@ -56,7 +56,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     agent_id: null,
     tag: "",
     start_minute: 540,
-    end_minute: 1140,
+    end_minute: 1080,
     days: [0, 1, 2, 3, 4],
     max_attempts: 3,
     retry_minutes: 120,
@@ -72,7 +72,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="רשימת חיוג" description="לידים שהסוכן מתקשר אליהם. מכניסים לתור, והתותח מחייג לבד בשעות שבחרתם." />
+      <PageHeader title="רשימת חיוג" description="לידים שהסוכן מתקשר אליהם. ליד חדש מטופס או מקמפיין מקבל שיחה מיד, בכל שעה. כל השאר (ניסיונות חוזרים, חזרות ורשימות) יוצא רק בשעות הפעילות של העסק." />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="בתור" value={counts.get("queued") ?? 0} />

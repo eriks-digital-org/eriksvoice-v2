@@ -5,6 +5,7 @@ import { emit } from "@/lib/automations/engine";
 import { emitNewLeads } from "@/lib/automations/leads";
 import { toE164 } from "@/lib/phone";
 import { rateOk } from "@/lib/security/rate";
+import { isDisconnected } from "@/lib/connection-state";
 
 /**
  * A client's incoming webhook: https://eriksvoice.co.il/api/public/hooks/<token>.
@@ -17,6 +18,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const db = createAdminClient();
   const { data: client } = await db.from("clients").select("id").eq("inbound_token", token).maybeSingle();
   if (!client) return NextResponse.json({ error: "not found" }, { status: 404 });
+  // The admin disconnected this client's webhook: the address stops taking data.
+  if (await isDisconnected(db, client.id, "webhook")) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (!(await rateOk(`hook:${client.id}`, 120, 60))) return NextResponse.json({ error: "too many" }, { status: 429 });
 
   let data: Record<string, unknown> = {};
