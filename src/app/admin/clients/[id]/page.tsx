@@ -9,7 +9,8 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AgentRow, ClientRow, PhoneRow } from "@/lib/data/types";
 import { DeleteClientForm, InviteForm, MemberRow } from "./ClientForms";
-import { connectionStatusAction, disconnectConnectionAction, flowUrlAction, resyncAction, setStatusAction } from "./actions";
+import { addAgentAction, connectionStatusAction, disconnectConnectionAction, flowUrlAction, resyncAction, setStatusAction } from "./actions";
+import { AGENT_TYPE_KEYS } from "@/lib/agent-types";
 import { CONNECTIONS } from "@/lib/connections";
 import { ConnBadge, type ConnStatus } from "@/components/ds/StatusBadge";
 import { AgentAdminCard } from "./AgentAdminCard";
@@ -139,6 +140,21 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             <AgentAdminCard key={a.id} agent={a} typeName={typeNames[a.type_key] ?? a.type_key} voices={catalog.voices.filter((v) => v.source === "account")} llms={catalog.llms} />
           ))}
         </ul>
+        <form action={addAgentAction} className="mt-4 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="client_id" value={client.id} />
+          <label htmlFor="add-agent-type" className="text-[14px] font-medium text-ink">
+            הוספת סוכן
+          </label>
+          <select id="add-agent-type" name="type_key" defaultValue="leads" className="h-11 rounded-2xl border border-input bg-transparent px-3 text-[15px]">
+            {AGENT_TYPE_KEYS.map((t) => (
+              <option key={t} value={t}>
+                {typeNames[t] ?? t}
+              </option>
+            ))}
+          </select>
+          <button className="min-h-11 rounded-full bg-ink px-5 text-[15px] font-medium text-white">הוספה</button>
+          <span className="text-[13px] text-ink-muted">נוצר כבוי. מגדירים אותו ומפעילים מהכרטיס שלו.</span>
+        </form>
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">

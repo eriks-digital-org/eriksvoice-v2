@@ -12,6 +12,8 @@ import { callOut, releaseNumber, routeClientNumbers } from "@/lib/agents/phones"
 import { isRealtimeModel } from "@/lib/voice/models";
 import { refreshLiveCalls } from "@/lib/calls/live";
 import { saveCrmHookSecret, saveCrmKey } from "@/lib/crm/erikscrm";
+import { agentTypeNames } from "@/lib/data/agent-type-names";
+import { AGENT_TYPE_KEYS, agentTypeLabels, type AgentTypeKey } from "@/lib/agent-types";
 
 export type ActionState = { error?: string; ok?: string; password?: string };
 
@@ -303,4 +305,17 @@ export async function copyProviderDefaultsAction(_: ActionState, form: FormData)
   const { failed } = await syncAll();
   revalidatePath(`/admin/clients/${agent.client_id}`);
   return { ok: `${failed ? `הועתק. ${failed} לקוחות לא עודכנו בשירות הקול.` : "הועתק ונשלח לכל הסוכנים."}\n${JSON.stringify(picked, null, 2)}` };
+}
+
+/** Adds an agent to an existing client: saved off (draft), nothing is sent to the voice service. */
+export async function addAgentAction(form: FormData) {
+  await requireAdmin();
+  const clientId = String(form.get("client_id"));
+  const type = String(form.get("type_key") ?? "") as AgentTypeKey;
+  if (!/^[0-9a-f-]{36}$/i.test(clientId) || !AGENT_TYPE_KEYS.includes(type)) return;
+  const names = await agentTypeNames();
+  await createAdminClient()
+    .from("agents")
+    .insert({ client_id: clientId, type_key: type, name: names[type] ?? agentTypeLabels[type] });
+  revalidatePath(`/admin/clients/${clientId}`);
 }
