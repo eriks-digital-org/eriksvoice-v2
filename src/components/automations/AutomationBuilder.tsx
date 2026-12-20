@@ -75,6 +75,7 @@ export function AutomationBuilder({
                 <option value="any">כל תוצאה</option>
                 <option value="success">הצליחה</option>
                 <option value="failure">לא הצליחה</option>
+                <option value="unfinished">נקטעה באמצע</option>
               </select>
             </Field>
           </div>

@@ -33,7 +33,22 @@ export const CALLBACK_FIELDS = {
     type: "string",
     description: "אם הלקוח ביקש שיחזרו אליו: מה בדיוק אמר על זה ולמה, במשפט קצר. ריק אם לא ביקש.",
   },
+  call_unfinished: {
+    type: "boolean",
+    description:
+      "true אם השיחה נקטעה לפני שהסתיימה כמו שצריך: הלקוח אמר 'שנייה אני חוזר', 'רגע', 'אני באמצע משהו', הקו נותק באמצע משפט או באמצע נושא, או שהשיחה נגמרה בלי פרידה ובלי צעד הבא מוסכם. false אם השיחה הסתיימה באופן טבעי: פרידה, סירוב, נקבעה פגישה, נקבע מועד לחזרה, או שהלקוח ביקש שלא יתקשרו.",
+  },
+  resume_point: {
+    type: "string",
+    description: "רק אם השיחה נקטעה: איפה בדיוק עצרנו ומה עוד נשאר לעשות, במשפט או שניים. ריק אם לא נקטעה.",
+  },
 } as const;
+
+/** Minutes until the agent calls back to continue a call that was cut, when the caller gave no time. */
+export const UNFINISHED_CALLBACK_MINUTES = 5;
+
+/** True when the post-call analysis says the conversation was cut before it ended properly. */
+export const isUnfinished = (collected: Record<string, unknown>) => collected.call_unfinished === true || collected.call_unfinished === "true";
 
 export interface CallWindow {
   days: number[];
@@ -151,4 +166,16 @@ export function callbackTime(collected: Record<string, unknown>, endedAt: Date, 
   const earliest = new Date(endedAt.getTime() + 2 * 60_000);
   if (due < earliest) due = earliest;
   return nextInWindow(due, w);
+}
+
+/**
+ * When to call back to continue a call that was cut ("one sec, I'll be right back", a dropped
+ * line), or null. A call-back the caller asked for wins (see callbackTime). Inside the business
+ * hours, like every follow-up.
+ */
+export function continuationTime(collected: Record<string, unknown>, endedAt: Date, w: CallWindow = DEFAULT_WINDOW): Date | null {
+  if (!isUnfinished(collected) || truthy(collected.callback_requested)) return null;
+  const minutes = int(collected.callback_in_minutes);
+  const wait = minutes !== null && minutes > 0 ? Math.min(minutes, 24 * 60) : UNFINISHED_CALLBACK_MINUTES;
+  return nextInWindow(new Date(endedAt.getTime() + wait * 60_000), w);
 }

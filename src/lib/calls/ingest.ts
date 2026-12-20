@@ -6,6 +6,7 @@ import { settleFromCall } from "@/lib/dialer/run";
 import { notify } from "@/lib/notify";
 import { emit } from "@/lib/automations/engine";
 import { afterCall } from "@/lib/calls/callback";
+import { isUnfinished } from "@/lib/calls/callback-time";
 
 /**
  * Verifies the provider's webhook signature: header "t=<unix>,v0=<hex>", where
@@ -36,7 +37,10 @@ export async function ingestConversation(c: voice.ProviderConversation): Promise
   const collected = Object.fromEntries(
     Object.entries(c.analysis?.data_collection_results ?? {}).map(([k, v]) => [k, v?.value ?? null]),
   );
-  const outcome = c.analysis?.call_successful ?? "unknown";
+  const ended = c.status === "done" || !c.status;
+  // A call cut in the middle is never "successful", whatever the provider's own evaluation says.
+  const providerOutcome = c.analysis?.call_successful ?? "unknown";
+  const outcome = ended && isUnfinished(collected) ? "unfinished" : OUTCOMES.has(providerOutcome) ? providerOutcome : "unknown";
 
   const { error } = await db.from("calls").upsert(
     {
@@ -47,7 +51,7 @@ export async function ingestConversation(c: voice.ProviderConversation): Promise
       external_number: phone?.external_number ?? "",
       agent_number: phone?.agent_number ?? "",
       status: c.status ?? "done",
-      outcome: OUTCOMES.has(outcome) ? outcome : "unknown",
+      outcome,
       started_at: start ? new Date(start * 1000).toISOString() : new Date().toISOString(),
       duration_secs: Math.max(0, Math.round(c.metadata?.call_duration_secs ?? 0)),
       summary: c.analysis?.transcript_summary ?? "",
@@ -75,7 +79,7 @@ export async function ingestConversation(c: voice.ProviderConversation): Promise
       call: {
         id: c.conversation_id,
         direction,
-        outcome: OUTCOMES.has(outcome) ? outcome : "unknown",
+        outcome,
         summary: c.analysis?.transcript_summary ?? "",
         duration: Math.round(c.metadata?.call_duration_secs ?? 0),
         agentName: ag?.name,

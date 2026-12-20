@@ -39,7 +39,7 @@ export interface AutomationSpec {
     config: {
       /** call_ended */
       direction?: "any" | "inbound" | "outbound";
-      outcome?: "any" | "success" | "failure";
+      outcome?: "any" | "success" | "failure" | "unfinished";
       /** webhook_in / agent_action: only events with this name ("" = any) */
       event?: string;
       /** daily / weekly: "HH:MM" Israel time */
