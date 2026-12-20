@@ -16,9 +16,11 @@ export interface CrmLead {
   status?: string | null;
   tags?: string[];
   source?: string | null;
-  campaign?: string | null;
-  campaign_name?: string | null;
+  /** Portal campaign, Meta ad and UTM campaign; read with campaignOf(). */
+  campaign?: { id?: string; name?: string } | null;
+  meta?: { campaign_name?: string; campaign_id?: string; adset_name?: string; ad_name?: string } | null;
   utm_campaign?: string | null;
+  attribution?: { utm_campaign?: string } | null;
   custom_fields?: Record<string, unknown>;
   latest_activity?: { type: string; title: string; description: string; created_at: string } | null;
 }
@@ -110,19 +112,27 @@ export async function crmFetch<T>(
   return json;
 }
 
-const CAMPAIGN_KEYS = ["campaign_name", "campaign", "utm_campaign", "קמפיין", "שם קמפיין"];
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
 /**
  * The campaign the lead came from (for a recruiting client: the job they applied for).
- * Read from the lead's own field, or from a custom field with one of the usual names.
+ * In ERIKSCRM's GET /leads it depends on where the campaign ran: the portal's own campaign
+ * (campaign.name), a Meta ad (meta.campaign_name), or a site / landing page (utm_campaign,
+ * also attribution.utm_campaign). First one found wins.
  */
 export function campaignOf(lead: CrmLead): string {
-  const own = lead as unknown as Record<string, unknown>;
-  for (const k of CAMPAIGN_KEYS) {
-    const v = own[k] ?? lead.custom_fields?.[k];
-    if (typeof v === "string" && v.trim()) return v.trim().slice(0, 200);
-  }
-  return "";
+  const l = lead as unknown as Record<string, unknown>;
+  const found = [
+    obj(l.campaign).name,
+    obj(l.meta).campaign_name,
+    obj(l.facebook_meta).campaign_name,
+    l.utm_campaign,
+    obj(l.attribution).utm_campaign,
+  ]
+    .map(text)
+    .find(Boolean);
+  return (found ?? "").slice(0, 200);
 }
 
 export const findLeads = (clientId: string, phone: string, timeoutMs?: number) =>
