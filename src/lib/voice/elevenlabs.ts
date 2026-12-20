@@ -187,6 +187,11 @@ export interface AgentConfig {
   realtimeModel: string | null;
   voiceSettings: { stability?: number; speed?: number; similarity_boost?: number };
   turn: { turn_timeout?: number; turn_eagerness?: string; silence_end_call_timeout?: number };
+  /**
+   * Speech-recognition and turn settings copied from an agent set up in the provider's dashboard
+   * (see provider-defaults). Sent as they are; the type's own turn settings win over them.
+   */
+  providerDefaults?: { asr?: Record<string, unknown>; vad?: Record<string, unknown>; turn?: Record<string, unknown> };
   knowledge: KnowledgeRef[];
   tags: string[];
   /** Other agents of the same business this agent may hand the call over to. */
@@ -285,7 +290,12 @@ function body(c: AgentConfig) {
     conversation_config: {
       agent: { first_message: c.firstMessage, language: c.language, prompt },
       tts,
-      ...(Object.keys(c.turn).length ? { turn: c.turn } : {}),
+      ...(c.providerDefaults?.asr ? { asr: c.providerDefaults.asr } : {}),
+      ...(c.providerDefaults?.vad ? { vad: c.providerDefaults.vad } : {}),
+      ...(() => {
+        const turn = { ...(c.providerDefaults?.turn ?? {}), ...c.turn };
+        return Object.keys(turn).length ? { turn } : {};
+      })(),
     },
     ...(c.dataCollection ? { platform_settings: { data_collection: c.dataCollection } } : {}),
   };
@@ -322,6 +332,11 @@ export async function updateTool(id: string, config: WebhookToolConfig): Promise
 export async function createAgent(c: AgentConfig): Promise<string> {
   const r = await call<{ agent_id: string }>("/v1/convai/agents/create", { method: "POST", body: JSON.stringify(body(c)) });
   return r.agent_id;
+}
+
+/** The agent as the provider stores it (every field, including dashboard-only ones). */
+export async function getAgent(id: string): Promise<{ conversation_config?: Record<string, unknown> }> {
+  return call(`/v1/convai/agents/${encodeURIComponent(id)}`);
 }
 
 export async function updateAgent(id: string, c: AgentConfig): Promise<void> {

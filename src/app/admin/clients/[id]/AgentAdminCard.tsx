@@ -10,7 +10,7 @@ import { characterForType } from "@/components/agents/characters";
 import type { AgentRow } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
 import { REALTIME_MODELS } from "@/lib/voice/models";
-import { agentOverrideAction, agentPowerAction, type ActionState } from "./actions";
+import { agentOverrideAction, agentPowerAction, copyProviderDefaultsAction, type ActionState } from "./actions";
 
 const selectCls = "h-12 w-full rounded-2xl border border-input bg-card px-3 text-[16px]";
 
@@ -27,6 +27,7 @@ export function AgentAdminCard({
 }) {
   const [power, powerAction, powering] = useActionState<ActionState, FormData>(agentPowerAction, {});
   const [saved, saveAction, saving] = useActionState<ActionState, FormData>(agentOverrideAction, {});
+  const [copied, copyAction, copying] = useActionState<ActionState, FormData>(copyProviderDefaultsAction, {});
   const [open, setOpen] = useState(false);
   const c = characterForType(agent.type_key, agent.id);
   const active = agent.status === "active";
@@ -119,6 +120,26 @@ export function AgentAdminCard({
             {saved.error && <p className="text-[14px] text-destructive">{saved.error}</p>}
             {saved.ok && <p className="text-[14px] text-success">{saved.ok}</p>}
           </div>
+        </form>
+      )}
+      {open && agent.provider_agent_id && (
+        <form action={copyAction} className="grid gap-2 rounded-2xl bg-card p-4">
+          <input type="hidden" name="agent_id" value={agent.id} />
+          <p className="text-[15px] font-medium text-ink">הגדרות זיהוי דיבור מ־ElevenLabs</p>
+          <p className="text-[14px] text-ink-muted">
+            הגדרות שקיימות רק בלוח של ElevenLabs (למשל Filter background speech). מדליקים אותן בסוכן הזה שם, ואז מעתיקים מכאן: הן נשלחות לכל הסוכנים, גם לחדשים.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button disabled={copying} className="min-h-11 rounded-full bg-card px-5 text-[15px] font-medium text-ink shadow-soft disabled:opacity-60">
+              {copying ? "מעתיק…" : "העתקה לכל הסוכנים"}
+            </button>
+            {copied.error && <p className="text-[14px] text-destructive">{copied.error}</p>}
+          </div>
+          {copied.ok && (
+            <pre dir="ltr" className="max-h-60 overflow-auto whitespace-pre-wrap rounded-xl bg-muted/60 p-3 text-start text-[12px] text-ink">
+              {copied.ok}
+            </pre>
+          )}
         </form>
       )}
     </li>

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteUser, inviteMember, removeMember, renameMember, resetMemberPassword, type MemberResult } from "@/lib/data/members";
-import { activateAgent, pauseAgent, removeClientFromProvider, syncClient } from "@/lib/agents/sync";
+import { activateAgent, pauseAgent, removeClientFromProvider, syncAll, syncClient } from "@/lib/agents/sync";
+import { getAgent } from "@/lib/voice/elevenlabs";
+import { pickDefaults } from "@/lib/voice/provider-defaults";
 import { callOut, releaseNumber, routeClientNumbers } from "@/lib/agents/phones";
 import { isRealtimeModel } from "@/lib/voice/models";
 import { refreshLiveCalls } from "@/lib/calls/live";
@@ -276,4 +278,29 @@ export async function disconnectConnectionAction(form: FormData) {
     { onConflict: "client_id,kind" },
   );
   revalidatePath(`/admin/clients/${clientId}`);
+}
+
+/**
+ * Copies the speech-recognition and turn settings of this agent, as the voice service stores
+ * them (dashboard-only switches included), to every agent. Shows what was copied.
+ */
+export async function copyProviderDefaultsAction(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const { data: agent } = await db.from("agents").select("client_id, provider_agent_id").eq("id", String(form.get("agent_id"))).single();
+  if (!agent?.provider_agent_id) return { error: "הסוכן עוד לא נוצר בשירות הקול" };
+  let picked: ReturnType<typeof pickDefaults>;
+  try {
+    picked = pickDefaults((await getAgent(agent.provider_agent_id as string)).conversation_config);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "הקריאה משירות הקול נכשלה" };
+  }
+  const { error } = await db
+    .from("system_settings")
+    .update({ provider_defaults: { ...picked, source_agent: agent.provider_agent_id, copied_at: new Date().toISOString() } })
+    .eq("id", true);
+  if (error) return { error: "השמירה נכשלה" };
+  const { failed } = await syncAll();
+  revalidatePath(`/admin/clients/${agent.client_id}`);
+  return { ok: `${failed ? `הועתק. ${failed} לקוחות לא עודכנו בשירות הקול.` : "הועתק ונשלח לכל הסוכנים."}\n${JSON.stringify(picked, null, 2)}` };
 }
