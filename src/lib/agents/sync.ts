@@ -8,6 +8,7 @@ import { routeClientNumbers } from "./phones";
 import { DEFAULT_LLM, isRealtimeModel } from "@/lib/voice/models";
 import { CALLBACK_FIELDS } from "@/lib/calls/callback-time";
 import { pronunciationFor } from "@/lib/voice/pronunciation";
+import { pickDefaults } from "@/lib/voice/provider-defaults";
 import { ensureCallTools } from "@/lib/calltools/provider";
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -86,7 +87,7 @@ async function pushAgent(
 ) {
   const [{ data: type }, { data: settings }, { data: client }, { data: others }, { data: automations }] = await Promise.all([
     db.from("agent_types").select("*").eq("key", agent.type_key).single(),
-    db.from("system_settings").select("safety_rules").eq("id", true).single(),
+    db.from("system_settings").select("safety_rules, provider_defaults").eq("id", true).single(),
     db.from("clients").select("slug, name, industry, address, contact_phone, business_hours, call_tools, transfer_phone").eq("id", agent.client_id).single(),
     db.from("clients").select("name").neq("id", agent.client_id),
     db.from("automations").select("spec").eq("client_id", agent.client_id).eq("enabled", true),
@@ -147,6 +148,7 @@ async function pushAgent(
     realtimeModel,
     voiceSettings: (type.voice_settings ?? {}) as voice.AgentConfig["voiceSettings"],
     turn: (type.conversation_settings ?? {}) as voice.AgentConfig["turn"],
+    providerDefaults: pickDefaults({ ...((settings?.provider_defaults ?? {}) as Record<string, unknown>) }),
     knowledge: mine.map((i) => ({ id: i.provider_doc_id as string, name: i.title })),
     tags: [`client:${client.slug}`, `type:${agent.type_key}`],
     transfers,
