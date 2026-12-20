@@ -16,6 +16,9 @@ export interface CrmLead {
   status?: string | null;
   tags?: string[];
   source?: string | null;
+  campaign?: string | null;
+  campaign_name?: string | null;
+  utm_campaign?: string | null;
   custom_fields?: Record<string, unknown>;
   latest_activity?: { type: string; title: string; description: string; created_at: string } | null;
 }
@@ -105,6 +108,21 @@ export async function crmFetch<T>(
     throw new CrmError(MESSAGES[code] ?? `ה־CRM החזיר ${res.status}: ${json.error?.message ?? code}`, res.status, code);
   }
   return json;
+}
+
+const CAMPAIGN_KEYS = ["campaign_name", "campaign", "utm_campaign", "קמפיין", "שם קמפיין"];
+
+/**
+ * The campaign the lead came from (for a recruiting client: the job they applied for).
+ * Read from the lead's own field, or from a custom field with one of the usual names.
+ */
+export function campaignOf(lead: CrmLead): string {
+  const own = lead as unknown as Record<string, unknown>;
+  for (const k of CAMPAIGN_KEYS) {
+    const v = own[k] ?? lead.custom_fields?.[k];
+    if (typeof v === "string" && v.trim()) return v.trim().slice(0, 200);
+  }
+  return "";
 }
 
 export const findLeads = (clientId: string, phone: string, timeoutMs?: number) =>
