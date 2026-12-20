@@ -52,7 +52,7 @@ export function TypeForm({
         </Field>
         <Field
           label="פרומפט (תבנית הסוג)"
-          hint="טון דיבור, אופי, מטרות והנחיות. בלי שם של עסק: פרטי העסק והידע של כל לקוח מתווספים אוטומטית. משתנים שאפשר לשלב: {{caller_name}} {{caller_known}} {{caller_last_summary}} {{caller_status}} {{call_reason}} (למשל ״חזרה ללקוח שביקש שנחזור אליו״) {{callback_request}} {{previous_conversation}} (התמליל של השיחה הקודמת אם נקטעה באמצע)."
+          hint="טון דיבור, אופי, מטרות והנחיות. בלי שם של עסק: פרטי העסק והידע של כל לקוח מתווספים אוטומטית. משתנים שאפשר לשלב: {{caller_name}} {{caller_known}} {{caller_last_summary}} {{caller_status}} {{caller_campaign}} (שם הקמפיין ב־CRM, למשל המשרה שמועמד פנה אליה) {{call_reason}} (למשל ״חזרה ללקוח שביקש שנחזור אליו״) {{callback_request}} {{previous_conversation}} (התמליל של השיחה הקודמת אם נקטעה באמצע)."
           className="sm:col-span-2"
         >
           <Textarea name="prompt" defaultValue={type.prompt} rows={16} className="rounded-2xl text-[16px] leading-relaxed" />
