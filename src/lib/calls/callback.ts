@@ -4,7 +4,7 @@ import { callOut } from "@/lib/agents/phones";
 import { minutesThisMonth } from "@/lib/calls/ingest";
 import { emit } from "@/lib/automations/engine";
 import { inWindow } from "@/lib/time";
-import { callbackTime, nextInWindow } from "./callback-time";
+import { callbackTime, continuationTime, nextInWindow } from "./callback-time";
 import { windowOf } from "./hours";
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -13,6 +13,8 @@ const MAX_ATTEMPTS = 3;
 const RETRY_MINUTES = 30;
 /** A call-back still "out" after this long without a webhook counts as unanswered. */
 const STALE_MINUTES = 20;
+/** At most this many automatic continuations of cut calls to one number a day (no loops). */
+const MAX_CONTINUATIONS_PER_DAY = 2;
 
 export { windowOf, meetingWindowOf } from "./hours";
 
@@ -56,11 +58,24 @@ export async function afterCall(o: {
       .lt("created_at", o.startedAt.toISOString());
   }
 
-  const due = callbackTime(o.collected, o.endedAt, await windowOf(db, o.clientId));
+  const w = await windowOf(db, o.clientId);
+  const asked = callbackTime(o.collected, o.endedAt, w);
+  const due = asked ?? continuationTime(o.collected, o.endedAt, w);
   if (!due) return;
+  const reason = asked ? "requested" : "unfinished";
+  if (reason === "unfinished") {
+    const { count } = await db
+      .from("callbacks")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", o.clientId)
+      .eq("phone", o.phone)
+      .eq("reason", "unfinished")
+      .gte("created_at", new Date(Date.now() - 24 * 3600_000).toISOString());
+    if ((count ?? 0) >= MAX_CONTINUATIONS_PER_DAY) return;
+  }
   const { data: lead } = await db.from("leads").select("id, name, email, tags, status").eq("client_id", o.clientId).eq("phone", o.phone).maybeSingle();
   if (lead?.status === "dnc") return;
-  const request = String(o.collected.callback_note ?? "").trim().slice(0, 500);
+  const request = String((reason === "requested" ? o.collected.callback_note : o.collected.resume_point) ?? "").trim().slice(0, 500);
   const { data: created } = await db
     .from("callbacks")
     .upsert(
@@ -70,6 +85,7 @@ export async function afterCall(o: {
         phone: o.phone,
         name: (lead?.name as string | undefined) ?? "",
         request,
+        reason,
         source_conversation_id: o.conversationId,
         due_at: due.toISOString(),
       },
@@ -78,6 +94,7 @@ export async function afterCall(o: {
     .select("id")
     .maybeSingle();
   if (!created) return; // already scheduled from this call
+  if (reason === "unfinished") return; // our own follow-up, not something the caller asked for
   await emit({
     type: "callback_requested",
     clientId: o.clientId,
@@ -110,7 +127,7 @@ export async function runCallbacks(): Promise<{ placed: number }> {
 
   const { data: due } = await db
     .from("callbacks")
-    .select("id, client_id, agent_id, phone, name, request, attempts")
+    .select("id, client_id, agent_id, phone, name, request, reason, attempts")
     .eq("status", "scheduled")
     .lte("due_at", new Date().toISOString())
     .order("due_at")
@@ -149,7 +166,7 @@ export async function runCallbacks(): Promise<{ placed: number }> {
       const r = await callOut(cb.agent_id, cb.phone, {
         name: cb.name,
         lead_name: cb.name,
-        call_reason: "חזרה ללקוח שביקש שנחזור אליו",
+        call_reason: cb.reason === "unfinished" ? "המשך של השיחה הקודמת שנקטעה באמצע" : "חזרה ללקוח שביקש שנחזור אליו",
         callback_request: cb.request,
       });
       if (r.ok) {

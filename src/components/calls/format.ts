@@ -30,6 +30,7 @@ export const directionLabel = { inbound: "נכנסת", outbound: "יוצאת", w
 export const outcomeLabel = {
   success: { label: "הצליחה", tone: "success" },
   failure: { label: "לא הצליחה", tone: "danger" },
+  unfinished: { label: "נקטעה באמצע", tone: "warning" },
   unknown: { label: "לא ידוע", tone: "neutral" },
 } as const;
 
